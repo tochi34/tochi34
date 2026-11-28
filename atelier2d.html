@@ -95,6 +95,24 @@ button,input,select{font:inherit;color:inherit}
 .ck{grid-column:1/-1;display:flex;align-items:center;gap:8px;color:var(--ink)!important;cursor:pointer}
 .ck input{width:18px!important;height:18px!important;accent-color:var(--acc)}
 .rules{font-size:13px;color:var(--mute);margin:10px 0 0;line-height:1.45}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:12px}
+.kpis div:first-child,.kpis div:last-child{grid-column:1/-1}
+.kpis small{display:block;font-size:12px;color:var(--mute)}
+.kpis b{font:600 17px/1.25 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.warn,.ok{font-size:13px;line-height:1.45;margin:12px 0 0;padding:8px 10px;border-radius:8px}
+.warn{background:color-mix(in srgb,var(--l-axe) 12%,transparent);color:var(--ink)}
+.ok{background:color-mix(in srgb,#1a9b5b 14%,transparent)}
+.parts{display:grid;gap:4px;margin-top:10px}
+.parts button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 10px;cursor:pointer}
+.parts button:hover{border-color:var(--acc)}
+.parts button.bad{border-color:var(--l-axe)}
+.parts span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.parts b{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.parts small{grid-column:1/-1;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.clip{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:center;font-size:14px;margin-top:14px}
+.clip label{color:var(--mute)}
+.clip select{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--paper);font-size:16px}
+.clip input{accent-color:var(--acc);width:100%}
 .side select.full{width:100%;height:38px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--paper);font-size:16px;margin-bottom:10px}
 .msg{font-size:13px;color:var(--mute);margin:8px 0 0}
 .status{grid-area:status;display:flex;gap:16px;align-items:center;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
@@ -163,6 +181,17 @@ button,input,select{font:inherit;color:inherit}
         <label class="ck"><input type="checkbox" id="show2d"> Montrer les traits 2D dans la 3D</label>
       </div>
       <p class="rules">Élévation : les formes s'extrudent vers l'avant et peuvent tourner autour d'un axe vertical. Plan : elles montent en hauteur, comme des murs.</p>
+    </section>
+    <section>
+      <h2>Analyse 3D</h2>
+      <button class="btn acc" id="anaBtn" type="button">Analyser le modèle</button>
+      <p class="msg" id="anaStale" hidden>Le modèle a changé depuis la dernière analyse : relance-la.</p>
+      <div id="ana"><p class="rules">Masse par matière, volume, surface, centre de gravité, et détection des pièces qui se chevauchent.</p></div>
+      <div class="clip">
+        <label for="clipAx">Coupe</label>
+        <select id="clipAx"><option value="">Aucune</option><option value="x">Gauche – droite</option><option value="y">Hauteur</option><option value="z">Profondeur</option></select>
+        <label for="clipPos">Position</label><input type="range" id="clipPos" min="0" max="100" value="50">
+      </div>
     </section>
     <section>
       <h2>Calques</h2>
@@ -243,11 +272,11 @@ const PRESETS={
  'Robinet':{name:'Mitigeur lavabo',ents:[
   {t:'rect',x:-60,y:380,w:220,h:30,l:'contour',rev:1,mat:'chrome'},
   {t:'poly',pts:[[-30,380],[-22,140],[122,140],[130,380]],c:1,l:'contour',rev:1,mat:'chrome'},
-  {t:'poly',pts:[[110,170],[300,170],[340,190],[352,235],[352,262],[318,262],[318,240],[308,214],[290,204],[110,204]],c:1,l:'contour',ep:34,z0:-17,mat:'chrome'},
+  {t:'poly',pts:[[123.5,170],[300,170],[340,190],[352,235],[352,262],[318,262],[318,240],[308,214],[290,204],[124.5,204]],c:1,l:'contour',ep:34,z0:-17,mat:'chrome'},
   {t:'rect',x:314,y:262,w:42,h:20,l:'detail',rev:1,ax:335,mat:'chrome'},
   {t:'rect',x:-12,y:110,w:124,h:30,l:'contour',rev:1,mat:'chrome'},
   {t:'poly',pts:[[20,110],[30,40],[220,-10],[230,8],[80,110]],c:1,l:'contour',ep:26,z0:-13,mat:'chrome'},
-  {t:'circle',cx:50,cy:125,r:6,l:'detail',ep:3,z0:60,mat:'rouge'},
+  {t:'circle',cx:50,cy:125,r:6,l:'detail',ep:3,z0:62,mat:'rouge'},
   {t:'line',x1:-22,y1:300,x2:126,y2:300,l:'detail'},
   {t:'arc',cx:335,cy:330,r:12,a1:200,a2:340,l:'detail'},{t:'circle',cx:335,cy:330,r:12,l:'detail',sph:1,mat:'eau'},{t:'circle',cx:336,cy:378,r:8,l:'detail',sph:1,mat:'eau'},
   {t:'line',x1:50,y1:-40,x2:50,y2:450,l:'axe'},
@@ -623,15 +652,15 @@ function init3d(){
   if(T3)return true;
   if(!window.THREE||!THREE.OrbitControls){$('v3msg').textContent="Le moteur 3D n'a pas pu se charger (connexion ?). La 2D reste utilisable.";return false}
   const el=$('v3d'),R=new THREE.WebGLRenderer({antialias:true});
-  R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
+  R.setPixelRatio(Math.min(innerWidth<700?1.5:2,devicePixelRatio||1));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
   el.prepend(R.domElement);
   const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,1,1,1e7);
   if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R);sc.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
   sc.add(new THREE.HemisphereLight(0xffffff,0x8a96a3,.45));
   const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sc.add(sun,sun.target);
   const ctr=new THREE.OrbitControls(cam,R.domElement);ctr.addEventListener('change',draw3);
-  const meshes=new THREE.Group(),lines=new THREE.Group(),ground=new THREE.Group();sc.add(meshes,lines,ground);
-  T3={R,sc,cam,ctr,sun,meshes,lines,ground,key:'',mats:{}};
+  const meshes=new THREE.Group(),lines=new THREE.Group(),ground=new THREE.Group(),marks=new THREE.Group();sc.add(meshes,lines,ground,marks);
+  T3={R,sc,cam,ctr,sun,meshes,lines,ground,marks,key:'',mats:{},emats:{},gc:new Map(),plane:new THREE.Plane(),clip:false,box:null};
   const ro3=new ResizeObserver(()=>{size3();draw3()});ro3.observe(el);size3();
   let d0=null;
   R.domElement.addEventListener('pointerdown',e=>{d0=[e.clientX,e.clientY,e.button]});
@@ -642,10 +671,11 @@ function init3d(){
 }
 function size3(){const el=$('v3d'),w=el.clientWidth,h=el.clientHeight;if(!T3||!w||!h)return;T3.R.setSize(w,h,false);T3.cam.aspect=w/h;T3.cam.updateProjectionMatrix()}
 function draw3(){if(T3&&$('views').dataset.v!=='2d')T3.R.render(T3.sc,T3.cam)}
-function mat3(name,selected,side){
-  const k=name+(selected?'*':'')+side;if(T3.mats[k])return T3.mats[k];
-  const m=MATS[name]||MATS[DOMAINS[dom].mat],op=m[4]??1;
-  const M=new THREE.MeshStandardMaterial({color:m[1],roughness:m[2],metalness:m[3],transparent:op<1,opacity:op,side:side?THREE.DoubleSide:THREE.FrontSide});
+function mat3(name,selected,side,bad){
+  const k=name+(selected?'*':'')+(bad?'!':'')+side+(mode3==='filaire'?'w':'');if(T3.mats[k])return T3.mats[k];
+  const m=MATS[name]||MATS[DOMAINS[dom].mat],op=mode3==='filaire'?.18:m[4]??1;
+  const M=new THREE.MeshStandardMaterial({color:m[1],roughness:m[2],metalness:m[3],transparent:op<1,opacity:op,wireframe:mode3==='filaire',side:side||T3.clip?THREE.DoubleSide:THREE.FrontSide,clippingPlanes:T3.clip?[T3.plane]:null,clipShadows:true});
+  if(bad){M.color.lerp(new THREE.Color(0xe5243b),.6)}
   if(!m[3])M.envMapIntensity=.55;
   if(selected){M.color.lerp(new THREE.Color(0xff5a36),.55);M.emissive=new THREE.Color(0xff5a36);M.emissiveIntensity=.25}
   return T3.mats[k]=M;
@@ -675,42 +705,144 @@ function outline(e){
    case'poly':return e.c?e.pts.concat([e.pts[0]]):e.pts;case'circle':return C(e.cx,e.cy,Math.abs(e.r),0,360);case'arc':return C(e.cx,e.cy,e.r,e.a1,e.a2)}
   return null;
 }
+/* geometry is cached per shape: selecting or recolouring never re-tessellates */
+function gkey(e,i,kids){
+  const g={...e};delete g.mat;delete g.l;
+  return JSON.stringify([g,S.plane,e.evide?(kids[i]||[]).map(j=>{const k={...S.ents[j]};delete k.mat;delete k.l;return k}):0,e.rev&&e.ax==null?axisX(e):0,!(e.ep>0)&&!e.sph&&!(e.rev&&S.plane!=='dessus')?defEp(e):0]);
+}
 function rebuild3(){
-  const {meshes,lines,ground,sc}=T3;
-  for(const G of[meshes,lines,ground])while(G.children.length){const c=G.children.pop();c.traverse(o=>{o.geometry?.dispose?.()})}
-  T3.mats={};
+  const {meshes,lines,ground,marks,sc}=T3;
+  while(meshes.children.length)meshes.remove(meshes.children[0]);
+  for(const G of[lines,ground,marks])while(G.children.length){const c=G.children.pop();c.traverse(o=>{o.geometry?.dispose?.()})}
   sc.background=new THREE.Color(getComputedStyle($('v3d')).backgroundColor);
-  const face=S.plane!=='dessus',ink=new THREE.Color(cssCol('--ink'));
-  /* nesting of closed shapes: who is directly inside whom (for "évidé") */
+  const face=S.plane!=='dessus',ink=new THREE.Color(cssCol('--ink')),lc={};
   const cl=[],bb={};S.ents.forEach((e,i)=>{if(closed(e)&&!S.hidden[e.l||'contour']&&e.l!=='cote'&&e.l!=='axe'){cl.push(i);bb[i]=bbox([e])}});
   const inside=(j,i)=>j!==i&&bb[j][0]>=bb[i][0]-1e-6&&bb[j][1]>=bb[i][1]-1e-6&&bb[j][2]<=bb[i][2]+1e-6&&bb[j][3]<=bb[i][3]+1e-6&&(bb[j][2]-bb[j][0])*(bb[j][3]-bb[j][1])<(bb[i][2]-bb[i][0])*(bb[i][3]-bb[i][1]);
-  const depth={};cl.forEach(j=>depth[j]=cl.filter(i=>inside(j,i)).length);
-  const kids={};cl.forEach(i=>kids[i]=cl.filter(j=>inside(j,i)&&depth[j]===depth[i]+1));
+  const kids={};
+  if(cl.some(i=>S.ents[i].evide)){const depth={};cl.forEach(j=>depth[j]=cl.filter(i=>inside(j,i)).length);cl.forEach(i=>{if(S.ents[i].evide)kids[i]=cl.filter(j=>inside(j,i)&&depth[j]===depth[i]+1)})}
+  const used=new Set(),ana=A3&&A3.k===akey()?A3:null;
   S.ents.forEach((e,i)=>{
     if(S.hidden[e.l||'contour'])return;
     if(solid(e)){
-      const {g,o,dbl}=geom3(e,i,{kids});
-      const m=new THREE.Mesh(g,mat3(e.mat,i===sel,dbl));m.position.copy(o.position);m.rotation.copy(o.rotation);
-      m.userData.i=i;const op=(MATS[e.mat]||[])[4]??1;m.castShadow=op===1;m.receiveShadow=true;
-      if(mode3==='filaire'){m.material=m.material.clone();m.material.wireframe=true;m.material.transparent=true;m.material.opacity=.18;m.castShadow=false}
-      if(mode3!=='rendu'){const ed=new THREE.LineSegments(new THREE.EdgesGeometry(g,28),new THREE.LineBasicMaterial({color:i===sel?0xff5a36:ink,transparent:true,opacity:mode3==='filaire'?1:.55}));m.add(ed)}
+      const k=gkey(e,i,kids);used.add(k);
+      let c=T3.gc.get(k);if(!c){c=geom3(e,i,{kids});T3.gc.set(k,c)}
+      const bad=!!(ana&&ana.bad.has(i));
+      const m=new THREE.Mesh(c.g,mat3(e.mat,i===sel,c.dbl,bad));m.position.copy(c.o.position);m.rotation.copy(c.o.rotation);
+      m.userData.i=i;const op=(MATS[e.mat]||[])[4]??1;m.castShadow=op===1&&mode3!=='filaire';m.receiveShadow=true;
+      if(mode3!=='rendu'){c.eg=c.eg||new THREE.EdgesGeometry(c.g,28);m.add(new THREE.LineSegments(c.eg,emat(i===sel?0xff5a36:bad?0xe5243b:ink,mode3==='filaire'?1:.55)))}
       meshes.add(m);return}
-    if(show2d&&e.l!=='cote'){const p=outline(e);if(!p)return;
+    if(show2d&&e.l!=='cote'){const p=outline(e);if(!p)return;const l=e.l||'contour';lc[l]=lc[l]||new THREE.Color(cssCol('--l-'+l));
       const v=p.map(([x,y])=>face?new THREE.Vector3(x,-y,0):new THREE.Vector3(x,0,y));
-      lines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),new THREE.LineBasicMaterial({color:new THREE.Color(cssCol('--l-'+(e.l||'contour')))})))}
+      lines.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(v),emat(lc[l],1)))}
   });
-  const box=new THREE.Box3().setFromObject(meshes);box.union(new THREE.Box3().setFromObject(lines));
+  for(const[k,c]of T3.gc)if(!used.has(k)){c.g.dispose();c.eg?.dispose();T3.gc.delete(k)}
+  const box=new THREE.Box3().setFromObject(meshes);box.union(new THREE.Box3().setFromObject(lines));T3.box=box;
   const n=meshes.children.length;
   $('v3msg').textContent=n?`${n} volume${n>1?'s':''}. Glisse pour tourner, clic droit pour déplacer, molette pour zoomer. Clique une pièce pour la régler.`:'Aucun volume pour l\'instant. Clique « Construire en 3D », ou sélectionne une forme fermée puis Extruder ou Révolution.';
+  $('anaStale').hidden=!(A3&&!ana);
+  if(ana)drawMarks(ana);
+  setClip();
   if(box.isEmpty())return box;
   const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),L=Math.max(sz.x,sz.y,sz.z)||1000,G=Math.pow(10,Math.ceil(Math.log10(L*3)));
-  const grid=new THREE.GridHelper(G,20,new THREE.Color(cssCol('--grid2')),new THREE.Color(cssCol('--grid2')));grid.position.set(c.x,box.min.y-.5,c.z);grid.material.transparent=true;grid.material.opacity=.7;
+  const gc=new THREE.Color(cssCol('--grid2')),grid=new THREE.GridHelper(G,20,gc,gc);grid.position.set(c.x,box.min.y-.5,c.z);grid.material.transparent=true;grid.material.opacity=.7;
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(G,G),new THREE.ShadowMaterial({opacity:.16}));sh.rotation.x=-Math.PI/2;sh.position.set(c.x,box.min.y-.4,c.z);sh.receiveShadow=true;
   ground.add(grid,sh);
   const sun=T3.sun;sun.position.set(c.x+L*.7,box.max.y+L*1.4,c.z+L*1.1);sun.target.position.copy(c);
   const sc2=sun.shadow.camera;sc2.left=sc2.bottom=-L*1.5;sc2.right=sc2.top=L*1.5;sc2.near=1;sc2.far=L*6;sc2.updateProjectionMatrix();
   return box;
 }
+function emat(color,op){const k=new THREE.Color(color).getHexString()+op+(T3.clip?'c':'');return T3.emats[k]||(T3.emats[k]=new THREE.LineBasicMaterial({color,transparent:op<1,opacity:op,clippingPlanes:T3.clip?[T3.plane]:null}))}
+
+/* ---------- 3D analysis: volumes, masses, centre of gravity, clashes ---------- */
+const DENS={bois:.75,'bois-fonce':.65,blanc:.75,chrome:8.5,metal:7.85,laiton:8.5,verre:2.5,ceramique:2.4,emaille:2.4,pierre:2.7,beton:2.4,plastique:1.2,rouge:1.2,tissu:.3,eau:1};
+let A3=null;
+const akey=()=>JSON.stringify([S.ents,S.plane,S.hidden]);
+const fr=(v,d=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fVol=mm3=>{const c=mm3/1000;return c<1000?fr(c,c<10?1:0)+' cm³':fr(c/1000,2)+' L'};
+const fMass=g=>g<1000?fr(g,g<10?1:0)+' g':fr(g/1000,2)+' kg';
+const fArea=mm2=>{const c=mm2/100;return c<10000?fr(c,0)+' cm²':fr(c/10000,2)+' m²'};
+function measure(mesh){
+  const g=mesh.geometry,P=g.attributes.position,I=g.index,M=mesh.matrixWorld;
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),x=new THREE.Vector3(),y=new THREE.Vector3(),cen=new THREE.Vector3();
+  let vol=0,area=0;const n=I?I.count:P.count;
+  for(let t=0;t<n;t+=3){
+    const i0=I?I.getX(t):t,i1=I?I.getX(t+1):t+1,i2=I?I.getX(t+2):t+2;
+    a.fromBufferAttribute(P,i0).applyMatrix4(M);b.fromBufferAttribute(P,i1).applyMatrix4(M);c.fromBufferAttribute(P,i2).applyMatrix4(M);
+    const dv=a.dot(x.copy(b).cross(c))/6;vol+=dv;cen.addScaledVector(x.copy(a).add(b).add(c),dv/4);
+    area+=x.copy(b).sub(a).cross(y.copy(c).sub(a)).length()/2;
+  }
+  if(Math.abs(vol)>1e-9)cen.divideScalar(vol);
+  return{vol:Math.abs(vol),area,cen};
+}
+function insideMesh(m,p,rc,dir){rc.set(p,dir);const h=rc.intersectObject(m,false);let n=0,last=-1;for(const q of h){if(q.distance-last>1e-4)n++;last=q.distance}return n%2===1}
+function clash(A,B){
+  const o=new THREE.Box3().setFromObject(A).intersect(new THREE.Box3().setFromObject(B));
+  if(o.isEmpty())return 0;const sz=o.getSize(new THREE.Vector3());if(Math.min(sz.x,sz.y,sz.z)<.3)return 0;
+  const N=7,rc=new THREE.Raycaster(),dir=new THREE.Vector3(.577,.5773,.5778).normalize(),p=new THREE.Vector3();let hit=0;
+  const sa=A.material.side,sb=B.material.side;A.material.side=B.material.side=THREE.DoubleSide;
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++)for(let k=0;k<N;k++){
+    p.set(o.min.x+sz.x*(i+.5)/N,o.min.y+sz.y*(j+.5)/N,o.min.z+sz.z*(k+.5)/N);
+    if(insideMesh(A,p,rc,dir)&&insideMesh(B,p,rc,dir))hit++}
+  A.material.side=sa;B.material.side=sb;
+  return hit>=2?hit/(N*N*N)*sz.x*sz.y*sz.z:0;
+}
+function pieceName(e){return(e.sph?'Sphère':e.rev?'Pièce tournée':NAMES[e.t])+' · '+(MATS[e.mat]||MATS[DOMAINS[dom].mat])[0]}
+function analyse(){
+  if(!init3d())return;A3=null;T3.key='';sync3d(true);
+  const ms=T3.meshes.children;
+  if(!ms.length){$('ana').innerHTML='<p class="empty">Aucun volume à analyser. Construis d\'abord la 3D.</p>';return}
+  T3.meshes.updateMatrixWorld(true);
+  const face=S.plane!=='dessus',parts=[],G=new THREE.Vector3();let V=0,Mtot=0,Atot=0;
+  for(const m of ms){const e=S.ents[m.userData.i],r=measure(m),d=DENS[e.mat]??DENS[DOMAINS[dom].mat];
+    const mass=r.vol/1000*d;parts.push({i:m.userData.i,name:pieceName(e),vol:r.vol,mass,m});
+    V+=r.vol;Mtot+=mass;Atot+=r.area;G.addScaledVector(r.cen,mass)}
+  if(Mtot>0)G.divideScalar(Mtot);
+  const warn=[],bad=new Set();
+  for(const p of parts)if(p.vol<1e-3){warn.push(`Volume nul : ${p.name} (profil plat, ou qui ne fait pas le tour de l'axe).`);bad.add(p.i)}
+  const boxes=parts.map(p=>new THREE.Box3().setFromObject(p.m));
+  for(let a=0;a<parts.length;a++)for(let b=a+1;b<parts.length;b++){
+    if(!boxes[a].intersectsBox(boxes[b]))continue;
+    const v=clash(parts[a].m,parts[b].m);
+    if(v>Math.max(1,Math.min(parts[a].vol,parts[b].vol)*.002)){warn.push(`Interférence : ${parts[a].name} et ${parts[b].name} se chevauchent sur environ ${fVol(v)}.`);bad.add(parts[a].i);bad.add(parts[b].i)}}
+  const iso={};if(parts.length>1)parts.forEach((p,a)=>{const ex=boxes[a].clone().expandByScalar(.5);if(!boxes.some((o,b)=>b!==a&&ex.intersectsBox(o)))iso[p.name]=(iso[p.name]||0)+1});
+  const isoTxt=Object.entries(iso).map(([n,c])=>n+(c>1?` (×${c})`:'')).join(', ');
+  const box=new THREE.Box3();ms.forEach(m=>box.expandByObject(m));const sz=box.getSize(new THREE.Vector3());
+  A3={k:akey(),bad,G};
+  const dims=face?`${fr(sz.x)} × ${fr(sz.y)} × ${fr(sz.z)} mm`:`${fr(sz.x)} × ${fr(sz.z)} × ${fr(sz.y)} mm`;
+  const gx=fr(G.x),gy=face?fr(-G.y):fr(G.z),gz=face?fr(G.z):fr(G.y);
+  parts.sort((a,b)=>b.mass-a.mass);
+  $('ana').innerHTML=`<div class="kpis">
+    <div><small>Encombrement ${face?'L × H × P':'L × P × H'}</small><b>${dims}</b></div>
+    <div><small>Masse estimée</small><b>${fMass(Mtot)}</b></div>
+    <div><small>Volume de matière</small><b>${fVol(V)}</b></div>
+    <div><small>Surface (finition, peinture)</small><b>${fArea(Atot)}</b></div>
+    <div><small>Pièces</small><b>${parts.length}</b></div>
+    <div><small>Centre de gravité (coordonnées du dessin)</small><b>X ${gx} · Y ${gy} · ${face?'P':'H'} ${gz} mm</b></div>
+  </div>
+  <p class="${warn.length?'warn':'ok'}">${warn.length?warn.map(esc).join('<br>'):'Aucune interférence entre pièces, aucun volume nul.'}</p>
+  ${isoTxt?`<p class="rules">Ne touche${Object.values(iso).reduce((a,b)=>a+b,0)>1?'nt':''} aucune autre pièce : ${esc(isoTxt)}. Normal si c'est voulu (goutte, objet posé à côté).</p>`:''}
+  <div class="parts">${parts.map(p=>`<button type="button" data-i="${p.i}"${bad.has(p.i)?' class="bad"':''}><span>${esc(p.name)}</span><b>${fMass(p.mass)}</b><small>${fVol(p.vol)} · ${fr(Mtot?p.mass/Mtot*100:0)} % de la masse</small></button>`).join('')}</div>
+  <p class="rules">Masses calculées avec des densités usuelles : chêne 0,75, acier 7,85, laiton chromé 8,5, verre 2,5, céramique 2,4 g/cm³. Le point orange dans la vue 3D marque le centre de gravité.</p>`;
+  T3.key='';sync3d(true);
+  $('ana').scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function drawMarks(a){
+  const r=Math.max(3,(T3.box.isEmpty()?100:T3.box.getSize(new THREE.Vector3()).length())*.01);
+  const s=new THREE.Mesh(new THREE.SphereGeometry(r,20,12),new THREE.MeshBasicMaterial({color:0xff5a36,depthTest:false}));s.position.copy(a.G);s.renderOrder=9;
+  const L=r*4,pts=[[-L,0,0],[L,0,0],[0,-L,0],[0,L,0],[0,0,-L],[0,0,L]].map(v=>new THREE.Vector3(...v).add(a.G));
+  const x=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xff5a36,depthTest:false}));x.renderOrder=9;
+  T3.marks.add(s,x);
+}
+/* section plane */
+function setClip(){
+  if(!T3||!T3.clip||!T3.box||T3.box.isEmpty())return;
+  const ax=$('clipAx').value,t=+$('clipPos').value/100,b=T3.box;
+  T3.plane.normal.set(...{x:[-1,0,0],y:[0,-1,0],z:[0,0,-1]}[ax]);T3.plane.constant=b.min[ax]+(b.max[ax]-b.min[ax])*t;
+}
+$('clipAx').onchange=()=>{if(!init3d())return;T3.clip=!!$('clipAx').value;T3.R.localClippingEnabled=T3.clip;T3.mats={};T3.emats={};T3.key='';show3d();sync3d(true)};
+$('clipPos').oninput=()=>{if(!T3)return;setClip();draw3()};
+$('anaBtn').onclick=()=>{const b=$('anaBtn');b.disabled=true;b.textContent='Analyse en cours…';show3d();setTimeout(()=>{try{analyse()}finally{b.disabled=false;b.textContent='Analyser le modèle'}},30)};
+$('ana').onclick=ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;sel=+b.dataset.i;render()};
 function setCam(v){
   cam3=v;document.querySelectorAll('#cams button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===v));
   if(!T3)return;
@@ -736,7 +868,7 @@ function setViews(v){
 }
 $('vtabs').onclick=ev=>{const v=ev.target.closest('button')?.dataset.v;if(v)setViews(v)};
 $('cams').onclick=ev=>{const v=ev.target.closest('button')?.dataset.c;if(v)setCam(v)};
-$('modes').onclick=ev=>{const m=ev.target.closest('button')?.dataset.m;if(!m)return;mode3=m;document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));sync3d()};
+$('modes').onclick=ev=>{const m=ev.target.closest('button')?.dataset.m;if(!m)return;mode3=m;if(T3){T3.mats={}}document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));sync3d()};
 $('plane').onchange=()=>{commit();S.plane=$('plane').value;needFit=true;render()};
 $('show2d').onchange=()=>{show2d=$('show2d').checked;sync3d()};
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>sync3d());
