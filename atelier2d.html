@@ -132,10 +132,11 @@ button,input,select{font:inherit;color:inherit}
       <div class="row">
         <button class="btn" id="fit">Tout voir</button>
         <button class="btn" id="exSvg">Exporter SVG</button>
+        <button class="btn" id="exDwg">Exporter DWG</button>
         <button class="btn" id="exDxf">Exporter DXF</button>
         <button class="btn danger" id="clear">Tout effacer</button>
       </div>
-      <p class="msg" id="fileMsg">Le DXF s'ouvre directement dans AutoCAD, en millimètres. Pour un DWG : ouvre-le dans AutoCAD puis Enregistrer sous → DWG.</p>
+      <p class="msg" id="fileMsg">DWG au format AutoCAD 2000, calques conservés, en millimètres. Le DXF s'ouvre aussi dans LibreCAD et QCAD.</p>
     </section>
   </aside>
 
@@ -499,32 +500,61 @@ function svgDoc(){
   let body=S.ents.map(e=>{const l=e.l||'contour';return`<g stroke="${col[l]}" stroke-width="${wd[l]*ds/6}" fill="none"${l==='axe'?` stroke-dasharray="${ds*2} ${ds*.6} ${ds*.4} ${ds*.6}"`:''}>${shape(e,ds).replace(/<text /g,`<text fill="${col[l]}" stroke="none" font-family="Arial" `).replace(/class="fillc"/g,`fill="${col[l]}" stroke="none"`)}</g>`}).join('');
   return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b[0]-p} ${b[1]-p} ${b[2]-b[0]+2*p} ${b[3]-b[1]+2*p}" width="${b[2]-b[0]+2*p}mm" height="${b[3]-b[1]+2*p}mm"><rect x="${b[0]-p}" y="${b[1]-p}" width="${b[2]-b[0]+2*p}" height="${b[3]-b[1]+2*p}" fill="#fff"/>${body}</svg>`;
 }
+/* primitives in CAD coordinates (y up, angles in degrees CCW) shared by DXF and DWG */
+function prims(){
+  const P=[],ds=dimSize(),Y=y=>r1(-y),n=v=>r1(v);
+  const L=(l,x1,y1,x2,y2)=>P.push({k:'L',l,a:[n(x1),Y(y1),n(x2),Y(y2)]});
+  const T=(l,x,y,h,v,c,rot=0)=>P.push({k:'T',l,x:n(x),y:Y(y),h:n(h),r:n(rot),c:c?1:0,v:String(v).replace(/[\r\n]+/g,' ')});
+  const m=a=>((a%360)+360)%360;
+  for(const e of S.ents){const l=e.l||'contour';
+    if(e.t==='line')L(l,e.x1,e.y1,e.x2,e.y2);
+    if(e.t==='rect'||e.t==='poly'){const p=e.t==='rect'?pts(e):e.pts;P.push({k:'P',l,c:e.t==='rect'||e.c?1:0,p:p.map(([x,y])=>[n(x),Y(y)])})}
+    if(e.t==='circle')P.push({k:'C',l,a:[n(e.cx),Y(e.cy),n(Math.abs(e.r))]});
+    if(e.t==='arc')P.push({k:'A',l,a:[n(e.cx),Y(e.cy),n(e.r),n(m(-e.a2)),n(m(-e.a1))]});
+    if(e.t==='text')T(l,e.x,e.y,e.s||ds*2,e.v,e.a==='middle');
+    if(e.t==='dim'){const d=dimGeo(e,ds),sg=Math.sign(d.o||1);L(l,e.x1,e.y1,d.a[0],d.a[1]);L(l,e.x2,e.y2,d.b[0],d.b[1]);L(l,d.a[0],d.a[1],d.b[0],d.b[1]);
+      let ang=-Math.atan2(d.uy,d.ux)*180/Math.PI;if(ang>90||ang<=-90)ang+=180;T(l,(d.a[0]+d.b[0])/2+d.nx*ds*1.2*sg,(d.a[1]+d.b[1])/2+d.ny*ds*1.2*sg,ds*1.5,Math.round(d.L),true,ang)}}
+  return P;
+}
 function dxfDoc(){
-  const o=[],ds=dimSize(),Y=y=>r1(-y),n=v=>r1(v);
+  const o=[],ds=dimSize();
   const g=(...a)=>{for(let i=0;i<a.length;i+=2)o.push(a[i],a[i+1])};
-  const line=(l,x1,y1,x2,y2)=>g(0,'LINE',8,l,10,n(x1),20,Y(y1),11,n(x2),21,Y(y2));
-  const text=(l,x,y,h,v,c,rot=0)=>{g(0,'TEXT',8,l,10,n(x),20,Y(y),40,n(h),1,String(v).replace(/[\r\n]/g,' '));if(rot)g(50,n(rot));if(c)g(72,1,11,n(x),21,Y(y))};
+  const line=(l,x1,y1,x2,y2)=>g(0,'LINE',8,l,10,x1,20,y1,11,x2,21,y2);
   g(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,4,9,'$MEASUREMENT',70,1,0,'ENDSEC');
   g(0,'SECTION',2,'TABLES',0,'TABLE',2,'LTYPE',70,2,0,'LTYPE',2,'CONTINUOUS',70,0,3,'Solid',72,65,73,0,40,0,0,'LTYPE',2,'CENTER',70,0,3,'Center',72,65,73,4,40,ds*4,49,ds*2.5,49,-ds*.5,49,ds*.5,49,-ds*.5,0,'ENDTAB',0,'TABLE',2,'LAYER',70,4);
   [['contour',7,'CONTINUOUS'],['detail',5,'CONTINUOUS'],['cote',30,'CONTINUOUS'],['axe',1,'CENTER']].forEach(([nm,c,lt])=>g(0,'LAYER',2,nm,70,0,62,c,6,lt));
   g(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
-  for(const e of S.ents){const l=e.l||'contour';
-    if(e.t==='line')line(l,e.x1,e.y1,e.x2,e.y2);
-    if(e.t==='rect'){const p=pts(e);p.forEach((a,i)=>{const b=p[(i+1)%4];line(l,a[0],a[1],b[0],b[1])})}
-    if(e.t==='poly'){const p=e.pts;for(let i=0;i<p.length-1;i++)line(l,p[i][0],p[i][1],p[i+1][0],p[i+1][1]);if(e.c)line(l,p.at(-1)[0],p.at(-1)[1],p[0][0],p[0][1])}
-    if(e.t==='circle')g(0,'CIRCLE',8,l,10,n(e.cx),20,Y(e.cy),40,n(Math.abs(e.r)));
-    if(e.t==='arc'){const m=a=>((a%360)+360)%360;g(0,'ARC',8,l,10,n(e.cx),20,Y(e.cy),40,n(e.r),50,n(m(-e.a2)),51,n(m(-e.a1)))}
-    if(e.t==='text')text(l,e.x,e.y,e.s||ds*2,e.v,e.a==='middle');
-    if(e.t==='dim'){const d=dimGeo(e,ds);line(l,e.x1,e.y1,d.a[0],d.a[1]);line(l,e.x2,e.y2,d.b[0],d.b[1]);line(l,d.a[0],d.a[1],d.b[0],d.b[1]);
-      let ang=-Math.atan2(d.uy,d.ux)*180/Math.PI;if(ang>90||ang<=-90)ang+=180;const sg=Math.sign(d.o||1);text(l,(d.a[0]+d.b[0])/2+d.nx*ds*1.2*sg,(d.a[1]+d.b[1])/2+d.ny*ds*1.2*sg,ds*1.5,Math.round(d.L),true,ang)}}
+  for(const q of prims()){
+    if(q.k==='L')line(q.l,...q.a);
+    if(q.k==='P'){const p=q.p;for(let i=0;i<p.length-1;i++)line(q.l,p[i][0],p[i][1],p[i+1][0],p[i+1][1]);if(q.c)line(q.l,p.at(-1)[0],p.at(-1)[1],p[0][0],p[0][1])}
+    if(q.k==='C')g(0,'CIRCLE',8,q.l,10,q.a[0],20,q.a[1],40,q.a[2]);
+    if(q.k==='A')g(0,'ARC',8,q.l,10,q.a[0],20,q.a[1],40,q.a[2],50,q.a[3],51,q.a[4]);
+    if(q.k==='T'){g(0,'TEXT',8,q.l,10,q.x,20,q.y,40,q.h,1,q.v);if(q.r)g(50,q.r);if(q.c)g(72,1,11,q.x,21,q.y)}}
   g(0,'ENDSEC',0,'EOF');
   return o.join('\r\n');
 }
-let downloads=null;(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){}if(!downloads){$('exSvg').hidden=$('exDxf').hidden=true;$('fileMsg').textContent="L'export de fichiers est disponible quand la page est ouverte sur claude.ai."}})();
+/* DWG (AutoCAD 2000) via LibreDWG compiled to WebAssembly, loaded on first use */
+let dwgMod=null;
+function loadDwg(){
+  if(dwgMod)return dwgMod;
+  dwgMod=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='dwg.js';s.onload=()=>window.DwgModule({locateFile:f=>f}).then(ok,ko);s.onerror=ko;document.head.appendChild(s)});
+  dwgMod.catch(()=>{dwgMod=null});
+  return dwgMod;
+}
+async function dwgDoc(){
+  const m=await loadDwg();
+  const txt=prims().map(q=>q.k==='L'||q.k==='C'||q.k==='A'?`${q.k} ${q.l} ${q.a.join(' ')}`:q.k==='P'?`P ${q.l} ${q.c} ${q.p.length} ${q.p.flat().join(' ')}`:`T ${q.l} ${q.x} ${q.y} ${q.h} ${q.r} ${q.c} ${q.v}`).join('\n')+'\n';
+  m.FS.writeFile('/in.txt',new TextEncoder().encode(txt));
+  const r=m.ccall('atelier_dwg','number',['string','string'],['/in.txt','/out.dwg']);
+  if(r!==0)throw{code:'dwg',r};
+  return m.FS.readFile('/out.dwg');
+}
+let downloads=null;(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){}if(!downloads){$('exSvg').hidden=$('exDxf').hidden=$('exDwg').hidden=true;$('fileMsg').textContent="L'export de fichiers est disponible quand la page est ouverte sur claude.ai."}})();
 const fname=ext=>(S.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'dessin')+'.'+ext;
 async function dl(ext,data){try{await downloads.save({filename:fname(ext),data});$('fileMsg').textContent=fname(ext)+' enregistré.'}catch(e){$('fileMsg').textContent=e?.code==='cancelled'?'Export annulé.':"L'export n'a pas abouti."}}
 $('exSvg').onclick=()=>dl('svg',svgDoc());
 $('exDxf').onclick=()=>dl('dxf',dxfDoc());
+$('exDwg').onclick=async()=>{const b=$('exDwg');b.disabled=true;$('fileMsg').textContent='Préparation du DWG…';try{const d=await dwgDoc();await dl('dwg',d)}catch(e){if(e?.code!=='cancelled')$('fileMsg').textContent="Le DWG n'a pas pu être créé. Le DXF reste disponible."}finally{b.disabled=false}};
 $('fit').onclick=()=>{fit();openSide(false)};
 let clearArm=0;$('clear').onclick=()=>{if(!clearArm){clearArm=1;$('clear').textContent='Confirmer ?';setTimeout(()=>{clearArm=0;$('clear').textContent='Tout effacer'},3000);return}commit();S.ents=[];S.name='Sans titre';sel=-1;clearArm=0;$('clear').textContent='Tout effacer';render()};
 function openSide(o){$('side').classList.toggle('open',o)}
