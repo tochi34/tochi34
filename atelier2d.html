@@ -135,7 +135,7 @@ button,input,select{font:inherit;color:inherit}
         <button class="btn" id="exDxf">Exporter DXF</button>
         <button class="btn danger" id="clear">Tout effacer</button>
       </div>
-      <p class="msg" id="fileMsg">Le DXF s'ouvre dans AutoCAD, LibreCAD ou QCAD. Unités : millimètres.</p>
+      <p class="msg" id="fileMsg">Le DXF s'ouvre directement dans AutoCAD, en millimètres. Pour un DWG : ouvre-le dans AutoCAD puis Enregistrer sous → DWG.</p>
     </section>
   </aside>
 
@@ -504,6 +504,7 @@ function dxfDoc(){
   const g=(...a)=>{for(let i=0;i<a.length;i+=2)o.push(a[i],a[i+1])};
   const line=(l,x1,y1,x2,y2)=>g(0,'LINE',8,l,10,n(x1),20,Y(y1),11,n(x2),21,Y(y2));
   const text=(l,x,y,h,v,c,rot=0)=>{g(0,'TEXT',8,l,10,n(x),20,Y(y),40,n(h),1,String(v).replace(/[\r\n]/g,' '));if(rot)g(50,n(rot));if(c)g(72,1,11,n(x),21,Y(y))};
+  g(0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',9,'$INSUNITS',70,4,9,'$MEASUREMENT',70,1,0,'ENDSEC');
   g(0,'SECTION',2,'TABLES',0,'TABLE',2,'LTYPE',70,2,0,'LTYPE',2,'CONTINUOUS',70,0,3,'Solid',72,65,73,0,40,0,0,'LTYPE',2,'CENTER',70,0,3,'Center',72,65,73,4,40,ds*4,49,ds*2.5,49,-ds*.5,49,ds*.5,49,-ds*.5,0,'ENDTAB',0,'TABLE',2,'LAYER',70,4);
   [['contour',7,'CONTINUOUS'],['detail',5,'CONTINUOUS'],['cote',30,'CONTINUOUS'],['axe',1,'CENTER']].forEach(([nm,c,lt])=>g(0,'LAYER',2,nm,70,0,62,c,6,lt));
   g(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
