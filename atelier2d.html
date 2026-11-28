@@ -1,0 +1,537 @@
+<title>Atelier 2D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, friendly
+   IDEA a drafting table: paper sheet with grid, layered pens, a command line you can talk to
+   PICTURE the live drawing sheet, full height, the drawing itself
+   COLOUR paper white / deep ink, vermillion accent, layer pens ink, blue, orange, red
+   TYPE Inter Tight display + Inter text
+   LAYOUT laptop: prompt bar on top, tools left, sheet centre, panel right; phone: prompt, sheet, tools along the bottom */
+:root{color-scheme:light dark;--bg:light-dark(#eef0f2,#0b0f14);--panel:light-dark(#ffffff,#141a21);--paper:light-dark(#ffffff,#0f151c);--ink:light-dark(#16191d,#e9edf1);--mute:light-dark(#5d6670,#94a0ac);--line:light-dark(#dde1e5,#26303a);--grid:light-dark(#eceff2,#18212b);--grid2:light-dark(#d9dee3,#212c38);--acc:#ff5a36;--accInk:#fff;--l-contour:light-dark(#16191d,#f2f4f6);--l-detail:light-dark(#1f6feb,#5aa9ff);--l-cote:light-dark(#d9730d,#ffab4a);--l-axe:light-dark(#d1242f,#ff6b6b);--sel:var(--acc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+.app{height:100%;display:grid;grid-template-columns:60px minmax(0,1fr) 290px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top" "tools sheet side" "status status status"}
+.top{grid-area:top;display:flex;gap:14px;align-items:center;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-bottom:1px solid var(--line);padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.brand{font:700 22px/1 "Inter Tight",sans-serif;letter-spacing:-.02em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:22px;border-radius:6px;background:var(--acc);display:inline-grid;place-items:center}
+.ask{flex:1;display:flex;gap:8px;align-items:center;max-width:860px}
+.ask .box{flex:1;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:0 6px 0 12px;background:var(--paper);height:46px}
+.ask .box:focus-within{border-color:var(--acc)}
+.ask input{flex:1;border:0;outline:0;background:none;font-size:16px;height:100%}
+.ask select{border:0;background:none;color:var(--mute);font-size:14px;cursor:pointer}
+.go{height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:600;cursor:pointer;white-space:nowrap}
+.go:disabled{opacity:.6;cursor:wait}
+.tools{grid-area:tools;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;padding:8px}
+.tb{width:44px;height:44px;border:0;border-radius:10px;background:none;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--ink)}
+.tb:hover{background:var(--grid)}
+.tb[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+.tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tb span{position:absolute;right:3px;bottom:2px;font-size:9px;font-weight:600;opacity:.6}
+.sep{height:1px;background:var(--line);margin:4px 2px}
+.sheet{grid-area:sheet;position:relative;background:var(--paper);overflow:hidden;touch-action:none}
+.sheet svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vis *{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.hit *{fill:none;stroke:transparent;stroke-width:14px;vector-effect:non-scaling-stroke;pointer-events:stroke}
+.hit text{fill:transparent;stroke:none;pointer-events:all}
+.L-contour *{stroke:var(--l-contour);stroke-width:2px}
+.L-detail *{stroke:var(--l-detail);stroke-width:1.3px}
+.L-cote *{stroke:var(--l-cote);stroke-width:1px}
+.L-axe *{stroke:var(--l-axe);stroke-width:1px;stroke-dasharray:14 4 3 4}
+.vis text{stroke:none;font-family:Inter,sans-serif}
+.L-contour text{fill:var(--l-contour)}.L-detail text{fill:var(--l-detail)}.L-cote text{fill:var(--l-cote)}.L-axe text{fill:var(--l-axe)}
+.vis .fillc{fill:var(--l-cote);stroke:none}
+.ent.sel .vis *{stroke:var(--sel)}.ent.sel .vis text{fill:var(--sel)}
+.ent.sel .vis .fillc{fill:var(--sel)}
+.ent{cursor:pointer}
+.prev *{fill:none;stroke:var(--acc);stroke-width:1.5px;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.snapmark{fill:none;stroke:var(--acc);stroke-width:1.5px;vector-effect:non-scaling-stroke}
+.hint{position:absolute;left:14px;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13px;color:var(--mute);pointer-events:none;max-width:calc(100% - 28px)}
+.hint b{color:var(--ink);font-weight:600}
+.busy{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--paper) 70%,transparent);font:600 18px "Inter Tight",sans-serif}
+.busy div{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:14px 18px;border-radius:14px;max-width:80%}
+.busy button{border:1px solid var(--line);background:none;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:14px}
+.pen{width:18px;height:18px;border:3px solid var(--acc);border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.pen{animation:none}}
+.side{grid-area:side;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px}
+.side h2{font:600 15px "Inter Tight",sans-serif;margin:0 0 8px}
+.side section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+.side section:last-child{border:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--acc)}
+.layer{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px;cursor:pointer}
+.layer input{width:18px;height:18px;accent-color:var(--acc)}
+.sw{width:22px;height:0;border-top:3px solid}
+.layer small{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+.props{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 10px;align-items:center;font-size:14px}
+.props label{color:var(--mute)}
+.props input,.props select{width:100%;height:36px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--paper);font-size:16px}
+.empty{color:var(--mute);font-size:14px;margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:8px 12px;font-size:14px;cursor:pointer;font-weight:500}
+.btn:hover{border-color:var(--ink)}
+.btn.danger{color:var(--l-axe)}
+.msg{font-size:13px;color:var(--mute);margin:8px 0 0}
+.status{grid-area:status;display:flex;gap:16px;align-items:center;padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--panel);border-top:1px solid var(--line);font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow-x:auto}
+.status button{border:1px solid var(--line);background:none;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:12px;font-weight:600;color:var(--mute)}
+.status button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.status .name{color:var(--ink);font-weight:600;margin-left:auto}
+.mob{display:none}
+@media(max-width:900px){.app{grid-template-columns:56px minmax(0,1fr)}.side{position:fixed;right:0;top:0;bottom:0;width:min(320px,88vw);z-index:5;transform:translateX(100%);transition:transform .2s;box-shadow:0 0 0 100vmax transparent;padding-top:calc(16px + env(safe-area-inset-top,0px))}.side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.mob{display:grid}}
+@media(max-width:600px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "sheet" "tools" "status"}.top{flex-wrap:wrap;gap:8px}.brand{font-size:18px}.ask{flex-basis:100%;order:3}.go{padding:0 14px}.ask select{max-width:96px}.tools{flex-direction:row;border-right:0;border-top:1px solid var(--line);overflow-x:auto;padding:4px 8px}.sep{width:1px;height:auto;margin:2px 4px}.tb{flex:none}.hint{font-size:12px}.status{gap:10px}.status .name{display:none}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><i><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2"><path d="M2 12 12 2M2 12h10V2"/></svg></i>Atelier 2D</div>
+    <form class="ask" id="ask" autocomplete="off">
+      <div class="box">
+        <input id="q" placeholder="Dessine-moi une porte, un robinet… ou tape L, REC, C" aria-label="Demande ou commande">
+        <select id="mode" aria-label="Mode">
+          <option value="new">Nouveau</option>
+          <option value="add">Ajouter</option>
+          <option value="edit">Modifier</option>
+        </select>
+      </div>
+      <button class="go" id="go">Dessiner</button>
+    </form>
+    <button class="tb mob" id="openSide" aria-label="Panneau" style="margin-left:auto"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  </header>
+
+  <nav class="tools" id="tools"></nav>
+
+  <main class="sheet" id="sheet">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div class="hint" id="hint"></div>
+    <div class="busy" id="busy" hidden><div><span class="pen"></span><span id="busyT">Claude dessine…</span><button id="stop" type="button">Stop</button></div></div>
+  </main>
+
+  <aside class="side" id="side">
+    <section>
+      <h2>Idées à dessiner</h2>
+      <div class="chips" id="chips"></div>
+      <p class="msg" id="aiMsg"></p>
+    </section>
+    <section>
+      <h2>Objet sélectionné</h2>
+      <div id="props"></div>
+    </section>
+    <section>
+      <h2>Calques</h2>
+      <div id="layers"></div>
+    </section>
+    <section>
+      <h2>Fichier</h2>
+      <div class="row">
+        <button class="btn" id="fit">Tout voir</button>
+        <button class="btn" id="exSvg">Exporter SVG</button>
+        <button class="btn" id="exDxf">Exporter DXF</button>
+        <button class="btn danger" id="clear">Tout effacer</button>
+      </div>
+      <p class="msg" id="fileMsg">Le DXF s'ouvre dans AutoCAD, LibreCAD ou QCAD. Unités : millimètres.</p>
+    </section>
+  </aside>
+
+  <footer class="status">
+    <span id="xy">X 0 · Y 0</span>
+    <span id="zm">100 %</span>
+    <button id="bSnap" aria-pressed="true" title="Accrochage grille et extrémités (F3)">ACCROCHE</button>
+    <button id="bOrtho" aria-pressed="false" title="Mode orthogonal (F8)">ORTHO</button>
+    <button id="bGrid" aria-pressed="true" title="Grille (F7)">GRILLE</button>
+    <span class="name" id="dname"></span>
+  </footer>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LAYERS=[['contour','Contour'],['detail','Détails'],['cote','Cotes'],['axe','Axes']];
+const ICONS={
+ select:'<path d="M5 3l14 8-6 2-3 6z"/>',
+ line:'<path d="M4 20 20 4"/><circle cx="4" cy="20" r="1.5"/><circle cx="20" cy="4" r="1.5"/>',
+ poly:'<path d="M3 18 8 7l6 8 7-10"/>',
+ rect:'<rect x="4" y="6" width="16" height="12" rx="1"/>',
+ circle:'<circle cx="12" cy="12" r="8"/><path d="M12 12h8"/>',
+ arc:'<path d="M4 18A10 10 0 0 1 20 10"/>',
+ text:'<path d="M5 6h14M12 6v13"/>',
+ dim:'<path d="M3 8v8M21 8v8M3 12h18M6 10l-3 2 3 2M18 10l3 2-3 2"/>',
+ undo:'<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+ redo:'<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+ del:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'};
+const TOOLS=[['select','Sélection','S'],['line','Ligne','L'],['poly','Polyligne','PL'],['rect','Rectangle','REC'],['circle','Cercle','C'],['arc','Arc','A'],['text','Texte','T'],['dim','Cote','CO']];
+const HINTS={select:'<b>Sélection</b> : clique un objet, glisse pour le déplacer. Glisse le fond pour te déplacer, molette pour zoomer.',line:'<b>Ligne</b> : clique le point de départ puis les suivants. Échap ou clic droit pour finir.',poly:'<b>Polyligne</b> : clique chaque sommet. Double-clic ou Échap pour finir, clic sur le 1er point pour fermer.',rect:'<b>Rectangle</b> : clique deux coins opposés.',circle:'<b>Cercle</b> : clique le centre puis un point du bord.',arc:'<b>Arc</b> : centre, puis début, puis fin (sens horaire).',text:'<b>Texte</b> : clique où poser le texte, puis écris-le dans le panneau.',dim:'<b>Cote</b> : clique deux points à mesurer.'};
+
+/* ---------- sample drawings (mm, y vers le bas) ---------- */
+const PRESETS={
+ 'Porte':{name:'Porte intérieure 83 × 204',ents:[
+  {t:'rect',x:0,y:0,w:900,h:2080,l:'contour'},
+  {t:'rect',x:35,y:35,w:830,h:2045,l:'contour'},
+  {t:'rect',x:150,y:180,w:600,h:760,l:'detail'},{t:'rect',x:185,y:215,w:530,h:690,l:'detail'},
+  {t:'rect',x:150,y:1100,w:600,h:820,l:'detail'},{t:'rect',x:185,y:1135,w:530,h:750,l:'detail'},
+  {t:'rect',x:760,y:960,w:36,h:210,l:'contour'},{t:'poly',pts:[[778,1020],[778,1004],[660,1004],[648,1014],[648,1030],[778,1030]],c:1,l:'contour'},
+  {t:'circle',cx:778,cy:1120,r:9,l:'detail'},
+  {t:'line',x1:450,y1:-60,x2:450,y2:2140,l:'axe'},
+  {t:'dim',x1:0,y1:2080,x2:900,y2:2080,o:240,l:'cote'},
+  {t:'dim',x1:0,y1:0,x2:0,y2:2080,o:160,l:'cote'},
+  {t:'dim',x1:35,y1:2080,x2:865,y2:2080,o:80,l:'cote'},
+  {t:'text',x:450,y:2520,s:70,v:'PORTE — élévation',a:'middle',l:'detail'}]},
+ 'Robinet':{name:'Mitigeur lavabo',ents:[
+  {t:'rect',x:-60,y:380,w:220,h:30,l:'contour'},
+  {t:'poly',pts:[[-30,380],[-22,140],[122,140],[130,380]],c:1,l:'contour'},
+  {t:'poly',pts:[[110,170],[300,170],[340,190],[352,235],[352,262],[318,262],[318,240],[308,214],[290,204],[110,204]],c:1,l:'contour'},
+  {t:'rect',x:314,y:262,w:42,h:20,l:'detail'},
+  {t:'rect',x:-12,y:110,w:124,h:30,l:'contour'},
+  {t:'poly',pts:[[20,110],[30,40],[220,-10],[230,8],[80,110]],c:1,l:'contour'},
+  {t:'circle',cx:50,cy:125,r:6,l:'detail'},
+  {t:'line',x1:-22,y1:300,x2:126,y2:300,l:'detail'},
+  {t:'arc',cx:335,cy:330,r:12,a1:200,a2:340,l:'detail'},{t:'circle',cx:335,cy:330,r:12,l:'detail'},{t:'circle',cx:336,cy:378,r:8,l:'detail'},
+  {t:'line',x1:50,y1:-40,x2:50,y2:450,l:'axe'},
+  {t:'dim',x1:-60,y1:410,x2:356,y2:410,o:70,l:'cote'},
+  {t:'dim',x1:-60,y1:-10,x2:-60,y2:410,o:70,l:'cote'},
+  {t:'text',x:150,y:560,s:28,v:'ROBINET — élévation',a:'middle',l:'detail'}]}
+};
+const CHIPS=['Porte','Robinet','Fenêtre à deux vantaux','Chaise de profil','Table ronde vue de dessus','Escalier droit en plan','Lavabo vue de dessus','Clé plate','Vélo','Maison simple en façade'];
+
+/* ---------- state ---------- */
+let S={ents:[],name:'Sans titre',hidden:{}};
+let sel=-1,tool='select',snap=true,ortho=false,grid=true;
+let V={x:0,y:0,k:1};
+let undo=[],redo=[];
+let draft=null,cursor=null,snapPt=null;
+const svg=$('svg'),sheet=$('sheet');
+
+function load(){
+  const hot=window.claude?.hot?.data;
+  let d=hot&&hot.ents?hot:null;
+  if(!d){try{d=JSON.parse(localStorage.getItem('atelier2d')||'null')}catch(e){}}
+  if(d&&Array.isArray(d.ents)&&d.ents.length){S={ents:d.ents,name:d.name||'Sans titre',hidden:d.hidden||{}}}
+  else{const p=PRESETS['Porte'];S={ents:clone(p.ents),name:p.name,hidden:{}}}
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function save(){try{localStorage.setItem('atelier2d',JSON.stringify(S))}catch(e){}}
+function commit(){undo.push(JSON.stringify(S));if(undo.length>100)undo.shift();redo=[]}
+function doUndo(){if(!undo.length)return;redo.push(JSON.stringify(S));S=JSON.parse(undo.pop());sel=-1;render()}
+function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(S));S=JSON.parse(redo.pop());sel=-1;render()}
+try{window.claude?.hot?.snapshot?.(()=>S)}catch(e){}
+
+/* ---------- geometry ---------- */
+const rad=a=>a*Math.PI/180;
+function pts(e){
+  switch(e.t){
+   case'line':case'dim':return[[e.x1,e.y1],[e.x2,e.y2]];
+   case'rect':return[[e.x,e.y],[e.x+e.w,e.y],[e.x+e.w,e.y+e.h],[e.x,e.y+e.h]];
+   case'circle':return[[e.cx,e.cy],[e.cx+e.r,e.cy],[e.cx-e.r,e.cy],[e.cx,e.cy+e.r],[e.cx,e.cy-e.r]];
+   case'arc':return[[e.cx,e.cy],[e.cx+e.r*Math.cos(rad(e.a1)),e.cy+e.r*Math.sin(rad(e.a1))],[e.cx+e.r*Math.cos(rad(e.a2)),e.cy+e.r*Math.sin(rad(e.a2))]];
+   case'poly':return e.pts;
+   case'text':return[[e.x,e.y]];}
+  return[];
+}
+function bbox(list){
+  let a=[Infinity,Infinity,-Infinity,-Infinity];
+  for(const e of list){let p=pts(e);if(e.t==='circle'||e.t==='arc')p=[[e.cx-e.r,e.cy-e.r],[e.cx+e.r,e.cy+e.r]];if(e.t==='dim'){const g=dimGeo(e,1);p=p.concat([g.a,g.b])}
+    for(const[x,y]of p){a[0]=Math.min(a[0],x);a[1]=Math.min(a[1],y);a[2]=Math.max(a[2],x);a[3]=Math.max(a[3],y)}}
+  return isFinite(a[0])?a:[0,0,1000,1000];
+}
+function dimSize(){const b=bbox(S.ents.filter(e=>e.t!=='dim'&&e.t!=='text'));return Math.max(8,Math.round(Math.max(b[2]-b[0],b[3]-b[1])/45))}
+function dimGeo(e,ds){
+  const dx=e.x2-e.x1,dy=e.y2-e.y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,nx=-uy,ny=ux,o=e.o??ds*4;
+  return{L,ux,uy,nx,ny,a:[e.x1+nx*o,e.y1+ny*o],b:[e.x2+nx*o,e.y2+ny*o],o};
+}
+function move(e,dx,dy){
+  const m=clone(e);
+  if('x1'in m){m.x1+=dx;m.y1+=dy;m.x2+=dx;m.y2+=dy}
+  if('x'in m){m.x+=dx;m.y+=dy}
+  if('cx'in m){m.cx+=dx;m.cy+=dy}
+  if(m.pts)m.pts=m.pts.map(([x,y])=>[x+dx,y+dy]);
+  return m;
+}
+const r1=v=>Math.round(v*10)/10;
+
+/* ---------- drawing ---------- */
+function shape(e,ds){
+  switch(e.t){
+   case'line':return`<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}"/>`;
+   case'rect':return`<rect x="${Math.min(e.x,e.x+e.w)}" y="${Math.min(e.y,e.y+e.h)}" width="${Math.abs(e.w)}" height="${Math.abs(e.h)}"/>`;
+   case'circle':return`<circle cx="${e.cx}" cy="${e.cy}" r="${Math.abs(e.r)}"/>`;
+   case'arc':{const s=[e.cx+e.r*Math.cos(rad(e.a1)),e.cy+e.r*Math.sin(rad(e.a1))],f=[e.cx+e.r*Math.cos(rad(e.a2)),e.cy+e.r*Math.sin(rad(e.a2))],sw=((e.a2-e.a1)%360+360)%360;
+     return`<path d="M${s} A${e.r} ${e.r} 0 ${sw>180?1:0} 1 ${f}"/>`}
+   case'poly':return`<${e.c?'polygon':'polyline'} points="${e.pts.map(p=>p.join(',')).join(' ')}"/>`;
+   case'text':return`<text x="${e.x}" y="${e.y}" font-size="${e.s||ds*2}" text-anchor="${e.a==='middle'?'middle':e.a==='end'?'end':'start'}">${esc(e.v)}</text>`;
+   case'dim':{const g=dimGeo(e,ds),ex=Math.sign(g.o)*ds*.8,ar=ds*1.1,w=ds*.35,txt=Math.round(g.L);
+     let ang=Math.atan2(g.uy,g.ux)*180/Math.PI;if(ang>=90)ang-=180;if(ang<-90)ang+=180;
+     const sg=Math.sign(g.o||1),mx=(g.a[0]+g.b[0])/2+g.nx*ds*1.2*sg,my=(g.a[1]+g.b[1])/2+g.ny*ds*1.2*sg;
+     const tri=(p,d)=>`<polygon class="fillc" points="${p[0]},${p[1]} ${p[0]+d*(g.ux*ar+g.nx*w)},${p[1]+d*(g.uy*ar+g.ny*w)} ${p[0]+d*(g.ux*ar-g.nx*w)},${p[1]+d*(g.uy*ar-g.ny*w)}"/>`;
+     return`<line x1="${e.x1+g.nx*Math.sign(g.o)*ds*.4}" y1="${e.y1+g.ny*Math.sign(g.o)*ds*.4}" x2="${g.a[0]+g.nx*ex}" y2="${g.a[1]+g.ny*ex}"/><line x1="${e.x2+g.nx*Math.sign(g.o)*ds*.4}" y1="${e.y2+g.ny*Math.sign(g.o)*ds*.4}" x2="${g.b[0]+g.nx*ex}" y2="${g.b[1]+g.ny*ex}"/><line x1="${g.a[0]}" y1="${g.a[1]}" x2="${g.b[0]}" y2="${g.b[1]}"/>${tri(g.a,1)}${tri(g.b,-1)}<text x="${mx}" y="${my}" font-size="${ds*1.5}" text-anchor="middle" dominant-baseline="central" transform="rotate(${ang} ${mx} ${my})">${txt}</text>`}}
+  return'';
+}
+function gridMarkup(W,H){
+  if(!grid)return'';
+  const px=V.k;let step=10;for(const s of[10,50,100,500,1000,5000]){step=s;if(s*px>=14)break}
+  const big=step*10,x0=V.x,y0=V.y,x1=V.x+W/px,y1=V.y+H/px;
+  let d1='',d2='';
+  for(let x=Math.floor(x0/step)*step;x<=x1;x+=step){(x%big===0?(d2+=`M${x} ${y0}V${y1}`):(d1+=`M${x} ${y0}V${y1}`))}
+  for(let y=Math.floor(y0/step)*step;y<=y1;y+=step){(y%big===0?(d2+=`M${x0} ${y}H${x1}`):(d1+=`M${x0} ${y}H${x1}`))}
+  return`<path d="${d1}" stroke="var(--grid)" stroke-width="1" vector-effect="non-scaling-stroke"/><path d="${d2}" stroke="var(--grid2)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+}
+function render(){
+  const W=sheet.clientWidth,H=sheet.clientHeight,ds=dimSize();
+  svg.setAttribute('viewBox',`${V.x} ${V.y} ${W/V.k} ${H/V.k}`);
+  let m=gridMarkup(W,H);
+  S.ents.forEach((e,i)=>{if(S.hidden[e.l||'contour'])return;const s=shape(e,ds);m+=`<g class="ent${i===sel?' sel':''}" data-i="${i}"><g class="hit">${s}</g><g class="vis L-${e.l||'contour'}">${s}</g></g>`});
+  const pv=preview();if(pv)m+=`<g class="prev">${shape(pv,ds)}</g>`;
+  if(snapPt&&tool!=='select'){const r=6/V.k;m+=`<rect class="snapmark" x="${snapPt[0]-r}" y="${snapPt[1]-r}" width="${2*r}" height="${2*r}"/>`}
+  svg.innerHTML=m;
+  $('zm').textContent=Math.round(V.k*100)+' %';
+  $('dname').textContent=S.name;
+  renderLayers();renderProps();save();
+}
+function fit(){
+  const W=sheet.clientWidth,H=sheet.clientHeight;if(!W||!H)return;
+  const b=bbox(S.ents),pad=48,bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]);
+  V.k=Math.min((W-pad*2)/bw,(H-pad*2)/bh);
+  V.x=(b[0]+b[2])/2-W/2/V.k;V.y=(b[1]+b[3])/2-H/2/V.k;render();
+}
+
+/* ---------- panels ---------- */
+function renderTools(){
+  let h='';
+  TOOLS.forEach(([id,label,k],i)=>{h+=`<button class="tb" data-t="${id}" aria-pressed="${tool===id}" title="${label} (${k})" aria-label="${label}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg></button>`;if(i===0)h+='<div class="sep"></div>'});
+  h+='<div class="sep"></div>';
+  [['undo','Annuler (Ctrl+Z)'],['redo','Rétablir (Ctrl+Y)'],['del','Supprimer (Suppr)']].forEach(([id,l])=>h+=`<button class="tb" data-a="${id}" title="${l}" aria-label="${l}"><svg viewBox="0 0 24 24">${ICONS[id]}</svg></button>`);
+  $('tools').innerHTML=h;
+  $('hint').innerHTML=HINTS[tool];
+}
+function setTool(t){tool=t;draft=null;if(t!=='select')sel=-1;renderTools();render()}
+$('tools').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.t)setTool(b.dataset.t);if(b.dataset.a==='undo')doUndo();if(b.dataset.a==='redo')doRedo();if(b.dataset.a==='del')delSel()};
+function renderLayers(){
+  const c={};S.ents.forEach(e=>c[e.l||'contour']=(c[e.l||'contour']||0)+1);
+  $('layers').innerHTML=LAYERS.map(([id,n])=>`<label class="layer"><input type="checkbox" data-l="${id}" ${S.hidden[id]?'':'checked'}><span class="sw" style="border-color:var(--l-${id})${id==='axe'?';border-top-style:dashed':''}"></span>${n}<small>${c[id]||0}</small></label>`).join('');
+}
+$('layers').onchange=ev=>{const l=ev.target.dataset.l;if(!l)return;S.hidden[l]=!ev.target.checked;render()};
+const FIELDS={line:['x1','y1','x2','y2'],rect:['x','y','w','h'],circle:['cx','cy','r'],arc:['cx','cy','r','a1','a2'],text:['v','x','y','s'],dim:['x1','y1','x2','y2','o'],poly:[]};
+const NAMES={line:'Ligne',rect:'Rectangle',circle:'Cercle',arc:'Arc',text:'Texte',dim:'Cote',poly:'Polyligne'};
+const LBL={x1:'X1',y1:'Y1',x2:'X2',y2:'Y2',x:'X',y:'Y',w:'Largeur',h:'Hauteur',cx:'Centre X',cy:'Centre Y',r:'Rayon',a1:'Angle début',a2:'Angle fin',v:'Texte',s:'Taille',o:'Décalage'};
+let propsFor=null;
+function renderProps(){
+  const e=S.ents[sel];
+  if(!e){propsFor=null;$('props').innerHTML='<p class="empty">Clique un trait du dessin pour voir et modifier ses dimensions.</p>';return}
+  const key=sel+':'+JSON.stringify(e);if(propsFor===key)return;
+  if(document.activeElement&&$('props').contains(document.activeElement)&&propsFor&&propsFor.startsWith(sel+':')){propsFor=key;return}
+  propsFor=key;
+  let h=`<div class="props"><label>Type</label><b>${NAMES[e.t]}</b><label for="pl">Calque</label><select id="pl">${LAYERS.map(([id,n])=>`<option value="${id}"${(e.l||'contour')===id?' selected':''}>${n}</option>`).join('')}</select>`;
+  for(const f of FIELDS[e.t]){const v=e[f]??(f==='s'?dimSize()*2:f==='o'?dimSize()*4:'');h+=`<label for="p_${f}">${LBL[f]}</label><input id="p_${f}" data-f="${f}" ${f==='v'?'':'type="number" step="any" inputmode="decimal"'} value="${esc(typeof v==='number'?r1(v):v)}">`}
+  if(e.t==='poly')h+=`<label>Sommets</label><span>${e.pts.length}${e.c?' · fermée':''}</span>`;
+  if(e.t==='dim')h+=`<label>Mesure</label><b>${Math.round(dimGeo(e,1).L)} mm</b>`;
+  h+='</div><div class="row" style="margin-top:10px"><button class="btn" id="dup">Dupliquer</button><button class="btn danger" id="pdel">Supprimer</button></div>';
+  $('props').innerHTML=h;
+  $('dup').onclick=()=>{commit();const d=move(S.ents[sel],dimSize()*3,dimSize()*3);S.ents.push(d);sel=S.ents.length-1;render()};
+  $('pdel').onclick=delSel;
+}
+let propEditing=false;
+$('props').addEventListener('focusin',ev=>{if(ev.target.matches('input,select')&&!propEditing){commit();propEditing=true}});
+$('props').addEventListener('focusout',()=>{propEditing=false});
+$('props').addEventListener('input',ev=>{
+  const e=S.ents[sel];if(!e)return;const t=ev.target;
+  if(t.id==='pl'){e.l=t.value}else if(t.dataset.f){const f=t.dataset.f;if(f==='v')e.v=t.value;else{const n=parseFloat(t.value);if(isFinite(n))e[f]=n}}
+  render();
+});
+function delSel(){if(sel<0)return;commit();S.ents.splice(sel,1);sel=-1;render()}
+
+/* ---------- pointer ---------- */
+function world(ev){const r=sheet.getBoundingClientRect();return[V.x+(ev.clientX-r.left)/V.k,V.y+(ev.clientY-r.top)/V.k]}
+function snapTo(p,from){
+  snapPt=null;let q=p.slice();
+  if(ortho&&from){if(Math.abs(q[0]-from[0])>Math.abs(q[1]-from[1]))q[1]=from[1];else q[0]=from[0]}
+  if(!snap)return q;
+  let best=null,bd=10/V.k;
+  for(const e of S.ents){if(S.hidden[e.l||'contour'])continue;for(const pt of pts(e)){const d=Math.hypot(pt[0]-p[0],pt[1]-p[1]);if(d<bd){bd=d;best=pt}}}
+  if(draft&&draft.pts)for(const pt of draft.pts){const d=Math.hypot(pt[0]-p[0],pt[1]-p[1]);if(d<bd){bd=d;best=pt}}
+  if(best){snapPt=best;return best.slice()}
+  const g=V.k>2?1:V.k>.5?5:V.k>.1?10:50;
+  return[Math.round(q[0]/g)*g,Math.round(q[1]/g)*g];
+}
+function preview(){
+  if(!draft||!cursor)return null;const p=draft.pts,c=cursor,l=tool==='dim'?'cote':'contour';
+  switch(tool){
+   case'line':return{t:'line',x1:p[0][0],y1:p[0][1],x2:c[0],y2:c[1]};
+   case'poly':return{t:'poly',pts:p.concat([c])};
+   case'rect':return{t:'rect',x:p[0][0],y:p[0][1],w:c[0]-p[0][0],h:c[1]-p[0][1]};
+   case'circle':return{t:'circle',cx:p[0][0],cy:p[0][1],r:Math.hypot(c[0]-p[0][0],c[1]-p[0][1])};
+   case'arc':if(p.length===1)return{t:'line',x1:p[0][0],y1:p[0][1],x2:c[0],y2:c[1]};{const r=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]),a=q=>Math.atan2(q[1]-p[0][1],q[0]-p[0][0])*180/Math.PI;return{t:'arc',cx:p[0][0],cy:p[0][1],r,a1:a(p[1]),a2:a(c)}}
+   case'dim':return{t:'dim',x1:p[0][0],y1:p[0][1],x2:c[0],y2:c[1],l};}
+  return null;
+}
+function add(e){commit();S.ents.push(e);render()}
+function finishPoly(close){if(draft&&draft.pts.length>1){add({t:'poly',pts:draft.pts,c:close?1:0,l:'contour'})}draft=null;render()}
+let drag=null;const ptrs=new Map();let pinch=null;
+sheet.addEventListener('pointerdown',ev=>{
+  if(ev.target.closest('.hint,.busy'))return;
+  sheet.setPointerCapture(ev.pointerId);ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:V.k,c:world({clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2})};drag=null;return}
+  const w=world(ev);
+  if(ev.button===1||(tool==='select'&&!ev.target.closest('.ent'))||ev.button===2&&tool==='select'){drag={pan:1,sx:ev.clientX,sy:ev.clientY,vx:V.x,vy:V.y,moved:0};if(tool==='select'&&ev.button===0)drag.desel=1;return}
+  if(ev.button===2){if(tool==='poly')finishPoly(false);else{draft=null;render()}return}
+  if(tool==='select'){const i=+ev.target.closest('.ent').dataset.i;sel=i;drag={obj:1,start:w,orig:clone(S.ents[i]),moved:0};render();return}
+  const p=snapTo(w,draft?.pts.at(-1));
+  if(!draft){
+    if(tool==='text'){const ds=dimSize();add({t:'text',x:p[0],y:p[1],s:ds*2,v:'Texte',l:'detail'});sel=S.ents.length-1;setTool('select');setTimeout(()=>{const i=$('p_v');if(i){i.focus();i.select()}},30);return}
+    draft={pts:[p]};render();return}
+  const a=draft.pts[0];
+  switch(tool){
+   case'line':add({t:'line',x1:draft.pts.at(-1)[0],y1:draft.pts.at(-1)[1],x2:p[0],y2:p[1],l:'contour'});draft={pts:[p]};break;
+   case'poly':if(draft.pts.length>2&&p[0]===a[0]&&p[1]===a[1]){finishPoly(true);return}draft.pts.push(p);break;
+   case'rect':draft=null;add({t:'rect',x:Math.min(a[0],p[0]),y:Math.min(a[1],p[1]),w:Math.abs(p[0]-a[0]),h:Math.abs(p[1]-a[1]),l:'contour'});break;
+   case'circle':draft=null;add({t:'circle',cx:a[0],cy:a[1],r:r1(Math.hypot(p[0]-a[0],p[1]-a[1])),l:'contour'});break;
+   case'arc':if(draft.pts.length===1){draft.pts.push(p);break}{const e=preview();draft=null;e.l='contour';e.r=r1(e.r);e.a1=r1(e.a1);e.a2=r1(e.a2);add(e)}break;
+   case'dim':draft=null;add({t:'dim',x1:a[0],y1:a[1],x2:p[0],y2:p[1],o:dimSize()*4,l:'cote'});break;}
+  render();
+});
+sheet.addEventListener('pointermove',ev=>{
+  if(ptrs.has(ev.pointerId))ptrs.set(ev.pointerId,[ev.clientX,ev.clientY]);
+  if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomAt(pinch.k*d/pinch.d,{clientX:(a[0]+b[0])/2,clientY:(a[1]+b[1])/2},pinch.c);return}
+  const w=world(ev);
+  $('xy').textContent=`X ${Math.round(w[0])} · Y ${Math.round(w[1])}`;
+  if(drag?.pan){const dx=ev.clientX-drag.sx,dy=ev.clientY-drag.sy;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=1;V.x=drag.vx-dx/V.k;V.y=drag.vy-dy/V.k;render();return}
+  if(drag?.obj){let dx=w[0]-drag.start[0],dy=w[1]-drag.start[1];if(!drag.moved&&Math.hypot(dx,dy)*V.k<4)return;if(!drag.moved){commit();drag.moved=1}
+    if(snap){const g=V.k>2?1:V.k>.5?5:10;dx=Math.round(dx/g)*g;dy=Math.round(dy/g)*g}if(ortho){if(Math.abs(dx)>Math.abs(dy))dy=0;else dx=0}
+    S.ents[sel]=move(drag.orig,dx,dy);render();return}
+  if(tool!=='select'){cursor=snapTo(w,draft?.pts.at(-1));render()}
+});
+const up=ev=>{ptrs.delete(ev.pointerId);if(ptrs.size<2)pinch=null;if(drag?.desel&&!drag.moved){sel=-1;render()}drag=null};
+sheet.addEventListener('pointerup',up);sheet.addEventListener('pointercancel',up);
+sheet.addEventListener('dblclick',()=>{if(tool==='poly'&&draft){draft.pts.pop();finishPoly(false)}});
+sheet.addEventListener('contextmenu',ev=>ev.preventDefault());
+function zoomAt(k,ev,anchor){const r=sheet.getBoundingClientRect();k=Math.min(80,Math.max(.005,k));const a=anchor||world(ev);V.k=k;V.x=a[0]-(ev.clientX-r.left)/k;V.y=a[1]-(ev.clientY-r.top)/k;render()}
+sheet.addEventListener('wheel',ev=>{ev.preventDefault();zoomAt(V.k*Math.exp(-ev.deltaY*.0015),ev)},{passive:false});
+
+/* ---------- keyboard & commands ---------- */
+const CMDS={L:'line',LIGNE:'line',PL:'poly',POLYLIGNE:'poly',REC:'rect',RECTANGLE:'rect',C:'circle',CERCLE:'circle',A:'arc',ARC:'arc',T:'text',TEXTE:'text',CO:'dim',COTE:'dim',S:'select'};
+function command(s){
+  const u=s.trim().toUpperCase();
+  if(CMDS[u]){setTool(CMDS[u]);return true}
+  if(['E','EFFACER','SUPPR'].includes(u)){delSel();return true}
+  if(['Z','ZOOM','TOUT'].includes(u)){fit();return true}
+  if(['U','ANNULER'].includes(u)){doUndo();return true}
+  return false;
+}
+document.addEventListener('keydown',ev=>{
+  const typing=ev.target.matches('input,select,textarea');
+  if(ev.key==='Escape'){if(tool==='poly'&&draft)finishPoly(false);else{draft=null;sel=-1;if(tool!=='select')setTool('select');render()}return}
+  if(ev.key==='F3'){ev.preventDefault();toggle('snap')}
+  if(ev.key==='F7'){ev.preventDefault();toggle('grid')}
+  if(ev.key==='F8'){ev.preventDefault();toggle('ortho')}
+  if(typing)return;
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'){ev.preventDefault();ev.shiftKey?doRedo():doUndo();return}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='y'){ev.preventDefault();doRedo();return}
+  if(ev.key==='Delete'||ev.key==='Backspace'){delSel();return}
+  if(ev.key.length===1&&/[a-z]/i.test(ev.key)&&!ev.ctrlKey&&!ev.metaKey){$('q').focus()}
+});
+function toggle(w){if(w==='snap')snap=!snap;if(w==='ortho')ortho=!ortho;if(w==='grid')grid=!grid;$('bSnap').setAttribute('aria-pressed',snap);$('bOrtho').setAttribute('aria-pressed',ortho);$('bGrid').setAttribute('aria-pressed',grid);render()}
+$('bSnap').onclick=()=>toggle('snap');$('bOrtho').onclick=()=>toggle('ortho');$('bGrid').onclick=()=>toggle('grid');
+
+/* ---------- Claude ---------- */
+let sample=null,ctl=null;
+(async()=>{try{sample=await window.claude?.use?.('sample')}catch(e){}
+  if(!sample)$('aiMsg').textContent="Le dessin par Claude marche quand la page est ouverte sur claude.ai. Les outils manuels marchent partout."})();
+const SPEC=`Tu es un dessinateur DAO expert. Tu produis des dessins techniques 2D propres et reconnaissables, comme sur un plan AutoCAD.
+Réponds UNIQUEMENT par un objet JSON : {"name":"titre court en français","ents":[...]}.
+Unités : millimètres, dimensions réalistes de l'objet réel. Repère : x vers la droite, y VERS LE BAS (comme un écran), origine libre.
+Types d'entités (champ "l" = calque : "contour" traits forts, "detail" traits fins, "cote" cotations, "axe" axes de symétrie) :
+- {"t":"line","x1","y1","x2","y2","l"}
+- {"t":"rect","x","y","w","h","l"}  (x,y = coin haut-gauche)
+- {"t":"circle","cx","cy","r","l"}
+- {"t":"arc","cx","cy","r","a1","a2","l"}  angles en degrés, 0 = droite, 90 = bas ; tracé de a1 vers a2 en angle croissant (sens horaire à l'écran)
+- {"t":"poly","pts":[[x,y],...],"c":1 si fermée sinon 0,"l"}
+- {"t":"text","x","y","s":hauteur,"v":"texte","a":"start"|"middle","l"}
+- {"t":"dim","x1","y1","x2","y2","o":décalage perpendiculaire,"l":"cote"}  cote linéaire entre deux points (o négatif = de l'autre côté)
+Règles : choisis la vue la plus parlante (élévation, plan ou profil) ; dessine les détails qui rendent l'objet reconnaissable (épaisseurs, poignées, joints, chanfreins) ; ajoute 2 à 4 cotes principales et un axe si l'objet est symétrique ; un titre texte sous le dessin. Entre 15 et 150 entités. Nombres arrondis à 1 décimale.`;
+function clean(list){
+  const num=v=>typeof v==='number'&&isFinite(v)?v:parseFloat(v);
+  const out=[];
+  for(const e of(Array.isArray(list)?list:[]).slice(0,2000)){
+    if(!e||!FIELDS[e.t])continue;const l=LAYERS.some(([id])=>id===e.l)?e.l:'contour',n={t:e.t,l};let ok=true;
+    for(const f of FIELDS[e.t]){if(f==='v'){n.v=String(e.v??'').slice(0,200);continue}if(f==='s'||f==='o'){if(e[f]!=null&&isFinite(num(e[f])))n[f]=num(e[f]);continue}const v=num(e[f]);if(!isFinite(v)){ok=false;break}n[f]=v}
+    if(e.t==='poly'){n.pts=(Array.isArray(e.pts)?e.pts:[]).map(p=>[num(p?.[0]),num(p?.[1])]).filter(p=>isFinite(p[0])&&isFinite(p[1]));n.c=e.c?1:0;if(n.pts.length<2)ok=false}
+    if(e.t==='text'&&e.a)n.a=e.a==='middle'?'middle':e.a==='end'?'end':'start';
+    if(ok)out.push(n)}
+  return out;
+}
+async function ask(q,mode){
+  if(!sample){$('aiMsg').textContent="Claude n'est pas joignable ici. Ouvre la page sur claude.ai pour dessiner par la parole.";openSide(true);return}
+  let prompt=SPEC+'\n\n';
+  if(mode==='edit'&&S.ents.length)prompt+=`Voici le dessin actuel "${S.name}" :\n${JSON.stringify({name:S.name,ents:S.ents})}\n\nModifie-le selon la demande et renvoie le dessin COMPLET modifié.\nDemande : ${q}`;
+  else prompt+=`Demande : dessine ${q}`;
+  $('busy').hidden=false;$('busyT').textContent='Claude réfléchit…';$('go').disabled=true;$('aiMsg').textContent='';
+  ctl=new AbortController();
+  try{
+    const r=await sample.json(prompt,{signal:ctl.signal,modelTier:'default',onText:({text})=>{$('busyT').textContent=`Claude dessine… ${Math.round(text.length/40)} traits`}});
+    let ents=clean(r?.ents);
+    if(!ents.length)throw{code:'empty'};
+    commit();
+    if(mode==='add'&&S.ents.length){const a=bbox(S.ents),b=bbox(ents),gap=(a[2]-a[0])*.15+50;ents=ents.map(e=>move(e,a[2]+gap-b[0],a[1]-b[1]));S.ents=S.ents.concat(ents);S.name=S.name+' + '+String(r.name||q).slice(0,60)}
+    else{S.ents=ents;S.name=String(r.name||q).slice(0,80)}
+    sel=-1;$('q').value='';fit();
+  }catch(e){
+    const c=e?.code;
+    $('aiMsg').textContent=c==='cancelled'?'Dessin arrêté.':c==='not_granted'?"Accès à Claude refusé pour cette page. Les outils manuels restent disponibles.":c==='rate_limited'?'Trop de demandes d\'un coup, réessaie dans une minute.':c==='empty'||c==='invalid_json'?'Claude n\'a pas renvoyé de dessin lisible. Reformule la demande, ou sois plus précis (vue de face, dimensions…).':'Le dessin n\'a pas abouti. Réessaie.';
+    openSide(true);
+  }finally{$('busy').hidden=true;$('go').disabled=false;ctl=null}
+}
+$('stop').onclick=()=>ctl?.abort();
+$('ask').addEventListener('submit',ev=>{ev.preventDefault();const q=$('q').value.trim();if(!q)return;if(command(q)){$('q').value='';$('q').blur();return}ask(q,$('mode').value)});
+$('chips').innerHTML=CHIPS.map(c=>`<button class="chip" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+$('chips').onclick=ev=>{const c=ev.target.dataset.c;if(!c)return;openSide(false);
+  if(PRESETS[c]&&$('mode').value!=='edit'){commit();const p=clone(PRESETS[c].ents);if($('mode').value==='add'&&S.ents.length){const a=bbox(S.ents),b=bbox(p),gap=(a[2]-a[0])*.15+50;S.ents=S.ents.concat(p.map(e=>move(e,a[2]+gap-b[0],a[1]-b[1])));S.name+=' + '+c}else{S.ents=p;S.name=PRESETS[c].name}sel=-1;fit();return}
+  $('q').value=c.toLowerCase();ask(c.toLowerCase(),$('mode').value)};
+
+/* ---------- export ---------- */
+function svgDoc(){
+  const b=bbox(S.ents),p=40,ds=dimSize(),cs=getComputedStyle(document.documentElement);
+  const col={contour:'#16191d',detail:'#1f6feb',cote:'#d9730d',axe:'#d1242f'},wd={contour:.7,detail:.35,cote:.25,axe:.25};
+  let body=S.ents.map(e=>{const l=e.l||'contour';return`<g stroke="${col[l]}" stroke-width="${wd[l]*ds/6}" fill="none"${l==='axe'?` stroke-dasharray="${ds*2} ${ds*.6} ${ds*.4} ${ds*.6}"`:''}>${shape(e,ds).replace(/<text /g,`<text fill="${col[l]}" stroke="none" font-family="Arial" `).replace(/class="fillc"/g,`fill="${col[l]}" stroke="none"`)}</g>`}).join('');
+  return`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="${b[0]-p} ${b[1]-p} ${b[2]-b[0]+2*p} ${b[3]-b[1]+2*p}" width="${b[2]-b[0]+2*p}mm" height="${b[3]-b[1]+2*p}mm"><rect x="${b[0]-p}" y="${b[1]-p}" width="${b[2]-b[0]+2*p}" height="${b[3]-b[1]+2*p}" fill="#fff"/>${body}</svg>`;
+}
+function dxfDoc(){
+  const o=[],ds=dimSize(),Y=y=>r1(-y),n=v=>r1(v);
+  const g=(...a)=>{for(let i=0;i<a.length;i+=2)o.push(a[i],a[i+1])};
+  const line=(l,x1,y1,x2,y2)=>g(0,'LINE',8,l,10,n(x1),20,Y(y1),11,n(x2),21,Y(y2));
+  const text=(l,x,y,h,v,c,rot=0)=>{g(0,'TEXT',8,l,10,n(x),20,Y(y),40,n(h),1,String(v).replace(/[\r\n]/g,' '));if(rot)g(50,n(rot));if(c)g(72,1,11,n(x),21,Y(y))};
+  g(0,'SECTION',2,'TABLES',0,'TABLE',2,'LTYPE',70,2,0,'LTYPE',2,'CONTINUOUS',70,0,3,'Solid',72,65,73,0,40,0,0,'LTYPE',2,'CENTER',70,0,3,'Center',72,65,73,4,40,ds*4,49,ds*2.5,49,-ds*.5,49,ds*.5,49,-ds*.5,0,'ENDTAB',0,'TABLE',2,'LAYER',70,4);
+  [['contour',7,'CONTINUOUS'],['detail',5,'CONTINUOUS'],['cote',30,'CONTINUOUS'],['axe',1,'CENTER']].forEach(([nm,c,lt])=>g(0,'LAYER',2,nm,70,0,62,c,6,lt));
+  g(0,'ENDTAB',0,'ENDSEC',0,'SECTION',2,'ENTITIES');
+  for(const e of S.ents){const l=e.l||'contour';
+    if(e.t==='line')line(l,e.x1,e.y1,e.x2,e.y2);
+    if(e.t==='rect'){const p=pts(e);p.forEach((a,i)=>{const b=p[(i+1)%4];line(l,a[0],a[1],b[0],b[1])})}
+    if(e.t==='poly'){const p=e.pts;for(let i=0;i<p.length-1;i++)line(l,p[i][0],p[i][1],p[i+1][0],p[i+1][1]);if(e.c)line(l,p.at(-1)[0],p.at(-1)[1],p[0][0],p[0][1])}
+    if(e.t==='circle')g(0,'CIRCLE',8,l,10,n(e.cx),20,Y(e.cy),40,n(Math.abs(e.r)));
+    if(e.t==='arc'){const m=a=>((a%360)+360)%360;g(0,'ARC',8,l,10,n(e.cx),20,Y(e.cy),40,n(e.r),50,n(m(-e.a2)),51,n(m(-e.a1)))}
+    if(e.t==='text')text(l,e.x,e.y,e.s||ds*2,e.v,e.a==='middle');
+    if(e.t==='dim'){const d=dimGeo(e,ds);line(l,e.x1,e.y1,d.a[0],d.a[1]);line(l,e.x2,e.y2,d.b[0],d.b[1]);line(l,d.a[0],d.a[1],d.b[0],d.b[1]);
+      let ang=-Math.atan2(d.uy,d.ux)*180/Math.PI;if(ang>90||ang<=-90)ang+=180;const sg=Math.sign(d.o||1);text(l,(d.a[0]+d.b[0])/2+d.nx*ds*1.2*sg,(d.a[1]+d.b[1])/2+d.ny*ds*1.2*sg,ds*1.5,Math.round(d.L),true,ang)}}
+  g(0,'ENDSEC',0,'EOF');
+  return o.join('\r\n');
+}
+let downloads=null;(async()=>{try{downloads=await window.claude?.use?.('downloads')}catch(e){}if(!downloads){$('exSvg').hidden=$('exDxf').hidden=true;$('fileMsg').textContent="L'export de fichiers est disponible quand la page est ouverte sur claude.ai."}})();
+const fname=ext=>(S.name.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'dessin')+'.'+ext;
+async function dl(ext,data){try{await downloads.save({filename:fname(ext),data});$('fileMsg').textContent=fname(ext)+' enregistré.'}catch(e){$('fileMsg').textContent=e?.code==='cancelled'?'Export annulé.':"L'export n'a pas abouti."}}
+$('exSvg').onclick=()=>dl('svg',svgDoc());
+$('exDxf').onclick=()=>dl('dxf',dxfDoc());
+$('fit').onclick=()=>{fit();openSide(false)};
+let clearArm=0;$('clear').onclick=()=>{if(!clearArm){clearArm=1;$('clear').textContent='Confirmer ?';setTimeout(()=>{clearArm=0;$('clear').textContent='Tout effacer'},3000);return}commit();S.ents=[];S.name='Sans titre';sel=-1;clearArm=0;$('clear').textContent='Tout effacer';render()};
+function openSide(o){$('side').classList.toggle('open',o)}
+$('openSide').onclick=()=>openSide(!$('side').classList.contains('open'));
+document.addEventListener('pointerdown',ev=>{if($('side').classList.contains('open')&&!ev.target.closest('#side,#openSide'))openSide(false)});
+
+/* ---------- boot ---------- */
+load();renderTools();
+const ro=new ResizeObserver(()=>{if(!V.init&&sheet.clientWidth){V.init=1;fit()}else render()});ro.observe(sheet);
+}
+</script>
